@@ -40,8 +40,10 @@ public class CPU {
             int nextPc = pc + 1;
 
             if (isAluOpcode(opcode)) {
+                int expectedOperands = (opcode.equals("NOT") || opcode.equals("CMP")) ? 2 : 3;
+                requireOperands(opcode, operands, expectedOperands, line);
                 alu.execute(opcode, operands, line);
-                printTrace(line, instruction);
+                printTrace(line, instruction, buildAluTraceDetail(opcode, operands, line));
                 pc = nextPc;
                 continue;
             }
@@ -52,7 +54,7 @@ public class CPU {
                     {
                         int value = registers.getValue(operands[1], line);
                         registers.set(operands[0], value, line);
-                        printTrace(line, instruction, operands[0].toUpperCase() + " = " + value);
+                        printTrace(line, instruction, operands[0].trim().toUpperCase() + " = " + value);
                     }
                     break;
                 case "LOAD":
@@ -61,7 +63,7 @@ public class CPU {
                         int address = registers.getValue(operands[1], line);
                         int value = memory.read(address, line);
                         registers.set(operands[0], value, line);
-                        printTrace(line, instruction, operands[0].toUpperCase()
+                        printTrace(line, instruction, operands[0].trim().toUpperCase()
                             + " = " + value + ", Memory[" + address + "] = " + value);
                     }
                     break;
@@ -87,49 +89,55 @@ public class CPU {
                     }
                 case "JZ":
                     requireOperands(opcode, operands, 1, line);
-                    if (alu.isZeroFlag()) {
+                    {
                         Integer target = resolveLabel(operands[0]);
                         if (target == null) {
                             stopWithError("Unknown label '" + operands[0] + "'", line);
                         }
-                        pc = target;
-                        printTrace(line, instruction, "Jump taken -> Line " + getLineNumber(target));
-                        continue;
+                        if (alu.isZeroFlag()) {
+                            pc = target;
+                            printTrace(line, instruction, "Jump taken -> Line " + getLineNumber(target));
+                            continue;
+                        }
+                        printTrace(line, instruction, "Jump not taken");
                     }
-                    printTrace(line, instruction, "Jump not taken");
                     break;
                 case "JN":
                     requireOperands(opcode, operands, 1, line);
-                    if (alu.isNegativeFlag()) {
+                    {
                         Integer target = resolveLabel(operands[0]);
                         if (target == null) {
                             stopWithError("Unknown label '" + operands[0] + "'", line);
                         }
-                        pc = target;
-                        printTrace(line, instruction, "Jump taken -> Line " + getLineNumber(target));
-                        continue;
+                        if (alu.isNegativeFlag()) {
+                            pc = target;
+                            printTrace(line, instruction, "Jump taken -> Line " + getLineNumber(target));
+                            continue;
+                        }
+                        printTrace(line, instruction, "Jump not taken");
                     }
-                    printTrace(line, instruction, "Jump not taken");
                     break;
                 case "JNZ":
                     requireOperands(opcode, operands, 1, line);
-                    if (!alu.isZeroFlag()) {
+                    {
                         Integer target = resolveLabel(operands[0]);
                         if (target == null) {
                             stopWithError("Unknown label '" + operands[0] + "'", line);
                         }
-                        pc = target;
-                        printTrace(line, instruction, "Jump taken -> Line " + getLineNumber(target));
-                        continue;
+                        if (!alu.isZeroFlag()) {
+                            pc = target;
+                            printTrace(line, instruction, "Jump taken -> Line " + getLineNumber(target));
+                            continue;
+                        }
+                        printTrace(line, instruction, "Jump not taken");
                     }
-                    printTrace(line, instruction, "Jump not taken");
                     break;
                 case "PRINT":
                     requireOperands(opcode, operands, 1, line);
                     {
                         int value = registers.get(operands[0], line);
                         System.out.println(value);
-                        printTrace(line, instruction, operands[0].toUpperCase() + " = " + value);
+                        printTrace(line, instruction, operands[0].trim().toUpperCase() + " = " + value);
                     }
                     break;
                 case "HALT":
@@ -154,6 +162,19 @@ public class CPU {
             }
         }
         return false;
+    }
+
+    private String buildAluTraceDetail(String opcode, String[] operands, int line) {
+        if (opcode.equals("CMP")) {
+            return alu.flagsToString();
+        }
+        String dest = operands[0].trim().toUpperCase();
+        int result = registers.get(dest, line);
+        if (opcode.equals("ADD") || opcode.equals("SUB")
+                || opcode.equals("MUL") || opcode.equals("DIV")) {
+            return dest + " = " + result + " (" + alu.flagsToString() + ")";
+        }
+        return dest + " = " + result;
     }
 
     private Integer resolveLabel(String label) {
@@ -201,16 +222,15 @@ public class CPU {
         StringBuilder text = new StringBuilder();
         text.append("[Line ").append(line).append("] ");
         for (int i = 0; i < instruction.length; i++) {
-            if (i > 0) {
+            if (i == 1) {
                 text.append(" ");
+            } else if (i > 1) {
+                text.append(", ");
             }
             text.append(instruction[i]);
         }
         if (detail != null) {
             text.append(" | ").append(detail);
-        }
-        if (isAluOpcode(instruction[0].trim().toUpperCase())) {
-            text.append(" | ").append(alu.flagsToString());
         }
         System.out.println(text);
     }
