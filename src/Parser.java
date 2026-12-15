@@ -45,7 +45,7 @@ public class Parser {
 
             // A label points to the next instruction and takes no space.
             if (line.endsWith(":")) {
-                String label = line.substring(0, line.length() - 1).trim();
+                String label = line.substring(0, line.length() - 1).trim().toUpperCase(Locale.ROOT);
                 if (label.isEmpty() || labels.containsKey(label)) {
                     System.out.println("Error [Line " + (i + 1) + "]: Empty or duplicate label.");
                     System.exit(1);
