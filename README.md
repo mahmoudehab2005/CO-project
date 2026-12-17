@@ -2,6 +2,57 @@
 
 A Java-based virtual machine that reads a plain-text assembly program and simulates the fetch-decode-execute cycle.
 
+## Requirements
+
+- A JDK installed, with `java` and `javac` available in your terminal.
+- Run the commands below from the repository root.
+
+## Build and Run
+
+Compile the Java source files into the `out` directory:
+
+```powershell
+javac -d out src\*.java
+```
+
+Run the included assembly example:
+
+```powershell
+java -cp out Interpreter src\program.txt
+```
+
+The interpreter prints an instruction-by-instruction trace and the example's result, `55`.
+To run a different assembly program, pass its path instead:
+
+```powershell
+java -cp out Interpreter path\to\your-program.txt
+```
+
+Assembly files use this interpreter's syntax, not MIPS syntax. Instructions use comma-separated operands, labels end with a colon, and semicolon starts a comment. For example:
+
+```assembly
+MOV R0, 7
+MOV R1, 5
+ADD R2, R0, R1
+PRINT R2
+HALT
+```
+
+## Project Structure
+
+```text
+.
+├── src\
+│   ├── ALU.java          # Arithmetic, logic, comparisons, and flags
+│   ├── CPU.java          # Fetch-decode-execute loop and instruction handling
+│   ├── Interpreter.java  # Program entry point; accepts the assembly file path
+│   ├── Memory.java       # Simulated memory
+│   ├── Parser.java       # Reads assembly instructions and labels
+│   ├── Registers.java    # R0-R7 register storage and value parsing
+│   └── program.txt       # Example program (sums 1 through 10)
+└── README.md
+```
+
 ## Project Architecture
 
 1. **Parser & Loader (`Parser.java`)**: Reads the input `.txt` file, strips comments and whitespace, maps jump labels, tracks original line numbers, and builds the instruction array.

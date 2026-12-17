@@ -1,0 +1,15 @@
+; Test program: sum the integers from 1 to 10
+
+; Start at 10 and sum while counting down to 1
+MOV R0, 10
+MOV R1, 0
+MOV R2, 0
+
+LOOP:
+ADD R1, R1, R0
+SUB R0, R0, 1
+CMP R0, R2
+JNZ LOOP
+
+PRINT R1
+HALT
